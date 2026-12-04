@@ -6,7 +6,7 @@ import sys
 from types import TracebackType
 from typing import Any, Optional, Sequence, Tuple, Type
 
-from .video_info import run_async, release_process_writer, get_num_NVIDIA_GPUs
+from .video_info import run_async_writer, release_process_writer, get_num_NVIDIA_GPUs
 
 
 IN_COLAB = "google.colab" in sys.modules
@@ -100,7 +100,7 @@ class FFmpegWriter:
             f"{filter_str} {rtsp_str} "
             f'-pix_fmt {target_pix_fmt} "{self.filename}"'
         )
-        self.process = run_async(self.ffmpeg_cmd)
+        self.process = run_async_writer(self.ffmpeg_cmd)
 
     def write(self, img: np.ndarray) -> None:
         if self.waitInit:
@@ -122,10 +122,11 @@ class FFmpegWriter:
         img = img.astype(np.uint8).tobytes()
         self.process.stdin.write(img)
 
-        stderrreadable, _, _ = select.select([self.process.stderr], [], [], 0)
-        if stderrreadable:
-            data = self.process.stderr.read(1024)
-            sys.stderr.buffer.write(data)
+        if self.process.stderr is not None:
+            stderrreadable, _, _ = select.select([self.process.stderr], [], [], 0)
+            if stderrreadable:
+                data = self.process.stderr.read(1024)
+                sys.stderr.buffer.write(data)
 
     def isOpened(self) -> bool:
         return self._isopen
@@ -201,4 +202,4 @@ class FFmpegWriterNV(FFmpegWriter):
             f"{filter_str} {rtsp_str} "
             f'-pix_fmt yuv420p "{self.filename}"'
         )
-        self.process = run_async(self.ffmpeg_cmd)
+        self.process = run_async_writer(self.ffmpeg_cmd)
