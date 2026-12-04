@@ -261,10 +261,16 @@ def test_writer(src):
     run_err("wr_bad_shape", _bad_shape)
 
     def _ctx():
-        out = os.path.join(TMP, "out_ctx.mp4")
+        out = os.path.join(TMP, "out ctx.mp4")
         with ffmpegcv.VideoWriter(out, None, 30) as w:
-            for _ in range(3):
-                w.write(np.zeros((H, W, 3), np.uint8))
+            for level in (0, 80, 160):
+                w.write(np.full((H, W, 3), level, np.uint8))
+        with ffmpegcv.VideoCapture(out) as reader:
+            frames = list(reader)
+        assert len(frames) == 3
+        for frame, level in zip(frames, (0, 80, 160)):
+            assert frame.shape == (H, W, 3)
+            assert abs(frame.mean() - level) < 4
         return {"probe": probe(out)}
     run("wr_context_manager", _ctx)
 

@@ -4,7 +4,7 @@ import re
 import json
 import shlex
 import platform
-from typing import Any, Dict, NamedTuple, Sequence, Union
+from typing import Any, Dict, NamedTuple, Optional, Sequence, Union
 
 scan_the_whole = {"mkv", "flv", "ts"}  # scan the whole file to the count, slow
 
@@ -186,7 +186,7 @@ def decoder_to_qsv(codec: str) -> str:
         raise Exception("No QSV codec found for %s" % codec)
 
 
-def run_async(args: Union[str, Sequence[str]]) -> Popen:
+def run_async(args: Union[str, Sequence[str]], *, stderr: Optional[int] = PIPE) -> Popen:
     bufsize = -1
     if isinstance(args, str):
         args = shlex.split(args)
@@ -194,10 +194,16 @@ def run_async(args: Union[str, Sequence[str]]) -> Popen:
         args,
         stdin=PIPE,
         stdout=PIPE,
-        stderr=PIPE,
+        stderr=stderr,
         shell=False,
         bufsize=bufsize,
     )
+
+def run_async_writer(args: Union[str, Sequence[str]]) -> Popen:
+    # Windows select() only supports sockets. Inherit stderr rather than
+    # piping FFmpeg diagnostics into a pipe we cannot poll.
+    return run_async(args, stderr=None if _is_windows else PIPE)
+
 
 def run_async_reader(args: Union[str, Sequence[str]]) -> Popen:
     bufsize = -1

@@ -1,6 +1,6 @@
 from typing import Optional, Sequence
 
-from .video_info import run_async
+from .video_info import run_async_writer
 from ffmpegcv.ffmpeg_writer import FFmpegWriter
 
 
@@ -46,4 +46,4 @@ class FFmpegWriterStreamRT(FFmpegWriter):
             f"{filter_str} {rtsp_str} "
             f' -c:v {self.codec} -g 50 -pix_fmt yuv420p "{self.filename}"'
         )
-        self.process = run_async(self.ffmpeg_cmd)
+        self.process = run_async_writer(self.ffmpeg_cmd)
